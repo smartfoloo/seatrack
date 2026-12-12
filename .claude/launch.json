@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {"name": "seatrack", "runtimeExecutable": ".venv/bin/python", "runtimeArgs": ["-m", "uvicorn", "server:app", "--port", "8000"], "port": 8000}
+  ]
+}

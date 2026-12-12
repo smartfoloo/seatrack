@@ -1,0 +1,5 @@
+.venv/
+.env
+desks.json
+__pycache__/
+.DS_Store

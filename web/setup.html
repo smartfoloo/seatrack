@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up a room · SeatTrack</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="setup-head">
+      <div class="stack"><h1 id="title"></h1><p class="muted" id="subtitle" role="status"></p></div>
+    </header>
+    <div class="room-layout">
+      <div class="stack" style="gap: 10px">
+        <div class="camera" id="camera">
+          <video id="video" autoplay muted playsinline></video>
+          <svg id="overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="group" aria-label="Desks in the camera view"></svg>
+        </div>
+        <p class="muted small">SeatTrack never saves photos. Each one goes to Nebius to find desks, then is discarded here.</p>
+      </div>
+      <section class="card panel" id="panel"></section>
+    </div>
+  </main>
+  <script src="/static/setup.js"></script>
+</body>
+</html>
