@@ -16,14 +16,21 @@ load_dotenv(ROOT / ".env")
 MODEL = os.getenv("NEBIUS_MODEL") or "nvidia/Nemotron-3.5-Super-VL"
 BASE_URL = os.getenv("NEBIUS_BASE_URL") or "https://api.tokenfactory.nebius.com/v1/"
 
-FIND = """Find every individual desk or table seat in this photo of a study room.
+FIND = """Find every seat where a student could work in this photo of a study room.
+Return one box per seat, not per table. If several chairs share a table, give each chair its own box,
+reaching from the chair to the middle of the table, so it includes both the chair and the tabletop where
+that student's things would go. A box around only the chair is wrong. A single desk with one chair is one seat.
+If a desk has no visible chair, still return one box for it. Boxes should overlap as little as possible.
 Reply with JSON only: {"desks": [{"box": [left, top, right, bottom], "sure": true}]}
-Coordinates go from 0 to 1000 across the width and height of the photo. Each box covers the desk and its chair.
-Set "sure" to false if you are not certain it is a desk."""
+Coordinates go from 0 to 1000 across the width and height of the photo.
+Set "sure" to false if you are not certain it is a seat."""
 
-CHECK = """This photo of a study room has numbered boxes drawn on it, one per desk.
-A desk is taken if a person is sitting at it, or if belongings such as a bag, laptop or books are on it.
-Reply with JSON only, listing the numbers of the taken desks: {"taken": [1, 4]}"""
+CHECK = """This photo of a study room has numbered boxes drawn on it, one per seat. Several seats may share a table.
+Judge each box separately. A seat is taken if a person is sitting in it, or if belongings such as a bag,
+laptop or books are on its chair or its part of the table. Someone in one box does not make the box next to it taken.
+If a person or item crosses two boxes, count only the box that holds most of it.
+For every box, write what is in it, then decide. An empty chair and bare tabletop mean "free".
+Reply with JSON only, with one entry per box: {"seats": [{"number": 1, "sees": "backpack on chair", "taken": true}, {"number": 2, "sees": "nothing", "taken": false}]}"""
 
 
 class Desk(BaseModel):
@@ -76,7 +83,7 @@ def in_rows(items):
     return [sorted(row, key=lambda d: d.box[0]) for row in rows]
 
 
-def ask(prompt, photo):
+def ask(prompt, photo, think):
     key = os.getenv("NEBIUS_API_KEY")
     if not key:
         raise HTTPException(503, "Add NEBIUS_API_KEY to the .env file, then restart the server.")
@@ -85,6 +92,8 @@ def ask(prompt, photo):
             model=MODEL,
             temperature=0,
             response_format={"type": "json_object"},
+            # Thinking places the boxes better but takes 10 seconds or more, too slow for the repeated checks.
+            extra_body={} if think else {"reasoning_effort": "none"},
             messages=[{"role": "user", "content": [
                 {"type": "text", "text": prompt},
                 {"type": "image_url", "image_url": {"url": photo.image}},
@@ -116,7 +125,7 @@ def get_desks():
 def find(photo: Photo):
     found = []
     try:
-        for item in ask(FIND, photo)["desks"]:
+        for item in ask(FIND, photo, think=True)["desks"]:
             x1, y1, x2, y2 = (min(max(float(v) / 1000, 0), 1) for v in item["box"])
             if x2 > x1 and y2 > y1:
                 found.append(Desk(number=0, box=(x1, y1, x2, y2), sure=item.get("sure") is not False))
@@ -142,13 +151,15 @@ def save_desks(new: list[Desk]):
 def check(photo: Photo):
     """The photo already has the numbered desk boxes drawn on it by the camera page."""
     global last_check
-    taken = ask(CHECK, photo).get("taken")
-    if not isinstance(taken, list):
+    try:
+        taken = {str(seat["number"]): seat["taken"] is True for seat in ask(CHECK, photo, think=False)["seats"]}
+    except (KeyError, TypeError):
         raise HTTPException(502, "The model gave an answer that could not be read. Try again.")
-    taken = {str(n) for n in taken}
     for desk in desks:
         n = desk.number
-        empty_checks[n] = 0 if str(n) in taken else empty_checks.get(n, 0) + 1
+        if str(n) not in taken:  # skipped by the model, so keep what we knew
+            continue
+        empty_checks[n] = 0 if taken[str(n)] else empty_checks.get(n, 0) + 1
         # One mistaken answer should not send a student to a taken desk, so freeing a desk needs two in a row.
         if empty_checks[n] == 0:
             status[n] = "taken"
