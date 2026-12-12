@@ -2,7 +2,7 @@
 
 Shows which study-room desks are free, and pings you when one opens.
 
-A webcam page on your laptop sends a photo to a vision model on Nebius about every 5 seconds. The model says which desks are taken, and students see green or red desks. Photos are never saved by Seatrack.
+A webcam page on your laptop sends a photo to a vision model on Nebius every 8 seconds. The model says which desks are taken, and students see green or red desks. Photos are never saved by Seatrack.
 
 ## Run it
 
@@ -22,7 +22,7 @@ Create an API key at https://tokenfactory.nebius.com and put it in `.env`. Turn 
 .venv/bin/uvicorn server:app --port 8000
 ```
 
-1. Open http://localhost:8000/setup, allow the camera, find the desks and confirm them. Keep that page open.
+1. Open http://localhost:8000/setup and allow the camera. Take a photo of the room, check the desks it finds, then fix the camera in place and start checking. Keep that page open.
 2. Students use http://localhost:8000.
 
 To let phones connect, install `cloudflared` and share the link this prints:

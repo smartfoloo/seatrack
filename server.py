@@ -152,21 +152,22 @@ def check(photo: Photo):
     """The photo already has the numbered desk boxes drawn on it by the camera page."""
     global last_check
     try:
-        taken = {str(seat["number"]): seat["taken"] is True for seat in ask(CHECK, photo, think=False)["seats"]}
+        seats = {str(s["number"]): {"taken": s["taken"] is True, "sees": str(s.get("sees", ""))}
+                 for s in ask(CHECK, photo, think=False)["seats"]}
     except (KeyError, TypeError):
         raise HTTPException(502, "The model gave an answer that could not be read. Try again.")
     for desk in desks:
         n = desk.number
-        if str(n) not in taken:  # skipped by the model, so keep what we knew
+        if str(n) not in seats:  # skipped by the model, so keep what we knew
             continue
-        empty_checks[n] = 0 if taken[str(n)] else empty_checks.get(n, 0) + 1
+        empty_checks[n] = 0 if seats[str(n)]["taken"] else empty_checks.get(n, 0) + 1
         # One mistaken answer should not send a student to a taken desk, so freeing a desk needs two in a row.
         if empty_checks[n] == 0:
             status[n] = "taken"
         elif empty_checks[n] >= 2 or n not in status:
             status[n] = "free"
     last_check = time.time()
-    return status
+    return seats  # this photo's answer, shown on the camera page; students see the steadier `status`
 
 
 @app.get("/")

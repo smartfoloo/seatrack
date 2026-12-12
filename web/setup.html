@@ -14,9 +14,13 @@
     </header>
     <div class="room-layout">
       <div class="stack" style="gap: 10px">
+        <div class="frame" id="frame">
         <div class="camera" id="camera">
           <video id="video" autoplay muted playsinline></video>
+          <img id="still" alt="" hidden>
           <svg id="overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="group" aria-label="Desks in the camera view"></svg>
+        </div>
+        <div class="island" id="island"></div>
         </div>
         <p class="muted small">Seatrack never saves photos. Each one goes to Nebius to find desks, then is discarded here.</p>
       </div>
