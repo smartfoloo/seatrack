@@ -1,8 +1,8 @@
-# SeatTrack
+# Seatrack
 
 Shows which study-room desks are free, and pings you when one opens.
 
-A webcam page on your laptop sends a photo to a vision model on Nebius about every 5 seconds. The model says which desks are taken, and students see green or red desks. Photos are never saved by SeatTrack.
+A webcam page on your laptop sends a photo to a vision model on Nebius about every 5 seconds. The model says which desks are taken, and students see green or red desks. Photos are never saved by Seatrack.
 
 ## Run it
 

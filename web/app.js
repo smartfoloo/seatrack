@@ -85,7 +85,7 @@ function render() {
   const focused = document.activeElement?.id || document.activeElement?.getAttribute('href');
   app.innerHTML = html;
   if (focused) [...app.querySelectorAll('a, button')].find((e) => (e.id || e.getAttribute('href')) === focused)?.focus();
-  document.title = room ? `${room.name} · SeatTrack` : 'SeatTrack';
+  document.title = room ? `${room.name} · Seatrack` : 'Seatrack';
   document.getElementById('notify')?.addEventListener('click', () => {
     if (!notify.delete(room.id)) notify.add(room.id);
     render();

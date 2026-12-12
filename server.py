@@ -61,7 +61,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 def laptop_only(request: Request):
     """Phones arrive through a tunnel that also connects from localhost, so check the address they asked for."""
     if request.url.hostname not in ("localhost", "127.0.0.1") or "x-forwarded-for" in request.headers:
-        raise HTTPException(403, "Open this on the laptop running SeatTrack.")
+        raise HTTPException(403, "Open this on the laptop running Seatrack.")
 
 
 def in_rows(items):
