@@ -13,15 +13,22 @@ from pydantic import BaseModel
 ROOT = Path(__file__).parent
 DESKS_FILE = ROOT / "desks.json"
 load_dotenv(ROOT / ".env")
-MODEL = os.getenv("NEBIUS_MODEL") or "nvidia/Nemotron-3.5-Super-VL"
+SETUP_MODEL = os.getenv("NEBIUS_SETUP_MODEL") or "meta-models/muse-spark-open"  # slower, places boxes best
+CHECK_MODEL = os.getenv("NEBIUS_MODEL") or "nvidia/Nemotron-3.5-Super-VL"  # answers in about 2 seconds
 BASE_URL = os.getenv("NEBIUS_BASE_URL") or "https://api.tokenfactory.nebius.com/v1/"
 
 FIND = """Find every seat where a student could work in this photo of a study room.
-Return one box per seat, not per table. If several chairs share a table, give each chair its own box,
-reaching from the chair to the middle of the table, so it includes both the chair and the tabletop where
-that student's things would go. A box around only the chair is wrong. A single desk with one chair is one seat.
-If a desk has no visible chair, still return one box for it. Boxes should overlap as little as possible.
-Reply with JSON only: {"desks": [{"box": [left, top, right, bottom], "sure": true}]}
+A seat is a chair together with the part of the table it faces. Look for chairs first, because each chair is one seat:
+- Include empty chairs, chairs with someone sitting in them, and chairs seen from behind.
+- Include chairs close to the camera, even if they are large, cut off by the edge or partly hidden.
+- If several chairs share a table, give each chair its own box.
+- A laptop, screen, bottle or bag is never a seat, and neither is a table with no chair in view.
+- Skip seats too far away or too hidden to tell whether someone is using them.
+Each box must include both the chair and the tabletop in front of it, where that student's things would go.
+A box around only the chair is wrong. Boxes should overlap as little as possible.
+Reply with JSON only: {"upright": true, "desks": [{"chair": "black chair, close to camera, empty", "box": [left, top, right, bottom], "sure": true}]}
+"chair" describes the chair you can actually see for that seat. Use null if you cannot see one.
+Set "upright" to false if the photo is turned on its side or upside down.
 Coordinates go from 0 to 1000 across the width and height of the photo.
 Set "sure" to false if you are not certain it is a seat."""
 
@@ -88,11 +95,11 @@ def ask(prompt, photo, think):
     if not key:
         raise HTTPException(503, "Add NEBIUS_API_KEY to the .env file, then restart the server.")
     try:
-        reply = OpenAI(base_url=BASE_URL, api_key=key, timeout=60, max_retries=1).chat.completions.create(
-            model=MODEL,
+        reply = OpenAI(base_url=BASE_URL, api_key=key, timeout=90 if think else 30, max_retries=0 if think else 1).chat.completions.create(
+            model=SETUP_MODEL if think else CHECK_MODEL,
             temperature=0,
             response_format={"type": "json_object"},
-            # Thinking places the boxes better but takes 10 seconds or more, too slow for the repeated checks.
+            # Thinking places the boxes better but takes 10 to 30 seconds, too slow for the repeated checks.
             extra_body={} if think else {"reasoning_effort": "none"},
             messages=[{"role": "user", "content": [
                 {"type": "text", "text": prompt},
@@ -125,14 +132,18 @@ def get_desks():
 def find(photo: Photo):
     found = []
     try:
-        for item in ask(FIND, photo, think=True)["desks"]:
+        answer = ask(FIND, photo, think=True)
+        for item in answer["desks"]:
+            if not item.get("chair"):  # things like laptops get listed without one
+                continue
             x1, y1, x2, y2 = (min(max(float(v) / 1000, 0), 1) for v in item["box"])
             if x2 > x1 and y2 > y1:
                 found.append(Desk(number=0, box=(x1, y1, x2, y2), sure=item.get("sure") is not False))
     except (KeyError, TypeError, ValueError, AttributeError):
         raise HTTPException(502, "The model gave an answer that could not be read. Try again.")
     ordered = [d for row in in_rows(found) for d in row]
-    return [d.model_copy(update={"number": i}) for i, d in enumerate(ordered, 1)]
+    return {"upright": answer.get("upright") is not False,
+            "desks": [d.model_copy(update={"number": i}) for i, d in enumerate(ordered, 1)]}
 
 
 @app.put("/api/desks", dependencies=[Depends(laptop_only)])
@@ -151,11 +162,15 @@ def save_desks(new: list[Desk]):
 def check(photo: Photo):
     """The photo already has the numbered desk boxes drawn on it by the camera page."""
     global last_check
+    numbers = [str(d.number) for d in desks]
     try:
         seats = {str(s["number"]): {"taken": s["taken"] is True, "sees": str(s.get("sees", ""))}
-                 for s in ask(CHECK, photo, think=False)["seats"]}
+                 for s in ask(f"{CHECK}\nThe boxes are numbered: {', '.join(numbers)}.", photo, think=False)["seats"]
+                 if str(s["number"]) in numbers}
     except (KeyError, TypeError):
         raise HTTPException(502, "The model gave an answer that could not be read. Try again.")
+    if not seats:
+        raise HTTPException(502, "The model did not report on any desk. It will try again with the next photo.")
     for desk in desks:
         n = desk.number
         if str(n) not in seats:  # skipped by the model, so keep what we knew

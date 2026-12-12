@@ -12,7 +12,7 @@ h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
 a { color: var(--free-text); }
 :focus-visible { outline: 3px solid #2f6fed; outline-offset: 2px; }
 [hidden] { display: none !important; }
-.page { max-width: 1040px; margin: 0 auto; padding: 28px 20px 40px; display: flex; flex-direction: column; gap: 24px; }
+.page { max-width: 1040px; margin: 0 auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 24px; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
@@ -25,6 +25,9 @@ button:hover, .button:hover { background: #2c3a33; color: #fff; }
 button.secondary { background: #fff; color: var(--ink); }
 button.secondary:hover { background: #eaeeec; }
 button:disabled { opacity: .5; cursor: default; }
+
+.brand { max-width: 1040px; margin: 0 auto; padding: 12px 20px 0; }
+.brand a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); font-size: 20px; font-weight: 700; text-decoration: none; }
 
 /* Room list */
 .floor { display: flex; flex-direction: column; gap: 8px; }
@@ -67,8 +70,8 @@ a.room:hover { border-color: #9aa7a0; color: var(--ink); }
 .setup-head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; }
 .frame { position: relative; }
 /* Shrinks to fit the screen so the whole picture and its buttons are visible without scrolling */
-.camera { position: relative; width: fit-content; max-width: 100%; min-width: min(100%, 300px); min-height: 160px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #39443e; }
-.camera video, .camera img { display: block; max-width: 100%; max-height: calc(100dvh - 170px); }
+.camera { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #39443e; }
+.camera video, .camera img { display: block; max-width: 100%; max-height: calc(100dvh - 215px); }
 .camera.photo video { position: absolute; opacity: 0; }
 .camera.ghost img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; opacity: .4; }
 .island { position: absolute; z-index: 2; bottom: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px);
@@ -101,7 +104,7 @@ a.room:hover { border-color: #9aa7a0; color: var(--ink); }
 .error { color: var(--taken); font-weight: 600; font-size: 14px; }
 
 @media (min-width: 800px) {
-  .page { padding-top: 44px; }
+  .page { padding-top: 24px; }
   .rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .room-layout { grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; }
 }

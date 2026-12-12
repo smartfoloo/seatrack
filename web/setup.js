@@ -102,9 +102,9 @@ const islands = {
 };
 
 const panels = {
-  start: () => `<h2>Take a photo of the room</h2><p>Get every desk in view, then tap Find desks. An empty room works best. You can put the camera down afterwards.</p>${message()}
+  start: () => `<h2>Take a photo of the room</h2><p>Hold the phone so the picture is upright and every desk is in view, then tap Find desks. An empty room works best. You can put the camera down afterwards.</p>${message()}
     <button class="secondary" data-do="add">Add desks by hand</button>`,
-  finding: () => '<h2>Looking for desks</h2><p class="muted">This takes about 10 seconds. You can put the camera down.</p>',
+  finding: () => '<h2>Looking for desks</h2><p class="muted">This can take up to 30 seconds. You can put the camera down.</p>',
   review: () => {
     if (adding) return '<h2>Add a desk</h2><p>Tap one corner of the desk in the picture, then the opposite corner. Include the chair.</p>';
     if (selected) return `<form id="edit" class="panel" style="padding: 0">
@@ -145,9 +145,11 @@ const actions = {
       takeStill();
       step = 'finding';
       render();
-      desks = await api('POST', '/api/find', { image: still.image });
+      const found = await api('POST', '/api/find', { image: still.image });
+      desks = found.desks;
       step = 'review';
-      if (!desks.length) error = 'No desks found. Retake the photo, or add them by hand.';
+      if (!found.upright) error = 'This photo looks sideways, so the boxes may be wrong. Turn the phone until the picture is upright, then retake it.';
+      else if (!desks.length) error = 'No desks found. Retake the photo, or add them by hand.';
     } catch (e) {
       step = 'start';
       error = e.message;
