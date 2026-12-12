@@ -13,8 +13,7 @@ from pydantic import BaseModel
 ROOT = Path(__file__).parent
 DESKS_FILE = ROOT / "desks.json"
 load_dotenv(ROOT / ".env")
-SETUP_MODEL = os.getenv("NEBIUS_SETUP_MODEL") or "meta-models/muse-spark-open"  # slower, places boxes best
-CHECK_MODEL = os.getenv("NEBIUS_MODEL") or "nvidia/Nemotron-3.5-Super-VL"  # answers in about 2 seconds
+MODEL = "meta-models/muse-spark-open"
 BASE_URL = os.getenv("NEBIUS_BASE_URL") or "https://api.tokenfactory.nebius.com/v1/"
 
 FIND = """Find every seat where a student could work in this photo of a study room.
@@ -96,11 +95,11 @@ def ask(prompt, photo, think):
         raise HTTPException(503, "Add NEBIUS_API_KEY to the .env file, then restart the server.")
     try:
         reply = OpenAI(base_url=BASE_URL, api_key=key, timeout=90 if think else 30, max_retries=0 if think else 1).chat.completions.create(
-            model=SETUP_MODEL if think else CHECK_MODEL,
+            model=MODEL,
             temperature=0,
             response_format={"type": "json_object"},
-            # Thinking places the boxes better but takes 10 to 30 seconds, too slow for the repeated checks.
-            extra_body={} if think else {"reasoning_effort": "none"},
+            # Full thinking places the boxes best but takes up to 30 seconds, too slow for the repeated checks.
+            extra_body={} if think else {"reasoning_effort": "low"},
             messages=[{"role": "user", "content": [
                 {"type": "text", "text": prompt},
                 {"type": "image_url", "image_url": {"url": photo.image}},
